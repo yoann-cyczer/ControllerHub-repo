@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly DualSenseSession _testerSession = new();
 
     private ControllerEntry? _selected;
+    private bool _suppressSelection;
     private List<string> _knownIds = new();
 
     public MainWindow()
@@ -28,7 +29,15 @@ public partial class MainWindow : Window
 
         _players = new PlayerManager(_profiles);
 
-        _scanTimer.Tick += (_, _) => Rescan();
+        _scanTimer.Tick += (_, _) =>
+        {
+            Rescan();
+            // Sans manette sélectionnée, le testeur affiche le diagnostic HID.
+            if (_selected is null)
+            {
+                TesterText.Text = HidDiagnostics.Describe(Windows.Gaming.Input.RawGameController.RawGameControllers.Count);
+            }
+        };
         _readTimer.Tick += (_, _) =>
         {
             _players.Tick();
@@ -63,7 +72,7 @@ public partial class MainWindow : Window
     /// <summary>Recherche les manettes et ne reconstruit la liste que si elle a changé.</summary>
     private void Rescan()
     {
-        var entries = _service.Scan();
+        var entries = _service.Scan(_players.VirtualXInputIndexes());
         var ids = entries.Select(e => e.Id).ToList();
 
         if (ids.SequenceEqual(_knownIds))
@@ -75,17 +84,19 @@ public partial class MainWindow : Window
         var previousId = _selected?.Id;
 
         // Libère les joueurs dont la manette a été débranchée.
-        if (_players.Prune(ids))
+        if (_players.Sync(entries))
         {
             RefreshPlayers();
         }
 
-        ControllerList.ItemsSource = entries;
+        _suppressSelection = true;
+        ControllerList.ItemsSource = entries.Where(e => e.Family != ControllerFamily.Xbox).ToList();
+        XboxList.ItemsSource = entries.Where(e => e.Family == ControllerFamily.Xbox).ToList();
+        _suppressSelection = false;
 
         // Conserve la sélection si la manette est toujours là.
         var match = entries.FirstOrDefault(e => e.Id == previousId) ?? entries.FirstOrDefault();
-        _selected = match;
-        ControllerList.SelectedItem = match;
+        SetSelection(match);
 
         StatusText.Text = entries.Count switch
         {
@@ -97,7 +108,58 @@ public partial class MainWindow : Window
 
     private void ControllerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        _selected = ControllerList.SelectedItem as ControllerEntry;
+        if (_suppressSelection)
+        {
+            return;
+        }
+
+        var entry = ControllerList.SelectedItem as ControllerEntry;
+        if (entry is null && XboxList.SelectedItem is not null)
+        {
+            return;
+        }
+
+        ClearOtherList(XboxList);
+        ShowSelected(entry);
+    }
+
+    private void XboxList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressSelection)
+        {
+            return;
+        }
+
+        var entry = XboxList.SelectedItem as ControllerEntry;
+        if (entry is null && ControllerList.SelectedItem is not null)
+        {
+            return;
+        }
+
+        ClearOtherList(ControllerList);
+        ShowSelected(entry);
+    }
+
+    /// <summary>Sélectionne la manette dans la liste qui lui correspond, et vide l'autre liste.</summary>
+    private void SetSelection(ControllerEntry? match)
+    {
+        _suppressSelection = true;
+        ControllerList.SelectedItem = match is not null && match.Family != ControllerFamily.Xbox ? match : null;
+        XboxList.SelectedItem = match is not null && match.Family == ControllerFamily.Xbox ? match : null;
+        _suppressSelection = false;
+        ShowSelected(match);
+    }
+
+    private void ClearOtherList(ListBox other)
+    {
+        _suppressSelection = true;
+        other.SelectedItem = null;
+        _suppressSelection = false;
+    }
+
+    private void ShowSelected(ControllerEntry? entry)
+    {
+        _selected = entry;
 
         if (_selected is null)
         {

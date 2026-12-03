@@ -12,14 +12,33 @@ public sealed class ControllerService
 {
     private const ushort VendorMicrosoft = 0x045E;
 
-    public List<ControllerEntry> Scan()
+    public List<ControllerEntry> Scan(IReadOnlyCollection<int>? excludedXInputSlots = null)
     {
         var result = new List<ControllerEntry>();
 
         // 1) Manettes XInput (Xbox et manettes qui se présentent comme telles).
         var pads = Gamepad.Gamepads;
+        var slots = XInputNative.ConnectedSlots();
+        var excluded = excludedXInputSlots ?? Array.Empty<int>();
+
+        // Les pads virtuels de la conversion apparaissent aussi en XInput : on les masque.
+        // L'ordre de Gamepad.Gamepads suit celui des emplacements XInput ; si les nombres ne correspondent pas, rien n'est masqué.
+        bool canMap = slots.Count == pads.Count;
+
         for (int i = 0; i < pads.Count; i++)
         {
+            // Aucun emplacement XInput occupé : aucune vraie Xbox. Les entrées « Gamepad » restantes
+            // sont des DualSense exposées par Windows comme manettes ; elles sont lues en HID direct.
+            if (slots.Count == 0)
+            {
+                continue;
+            }
+
+            if (canMap && excluded.Contains(slots[i]))
+            {
+                continue;
+            }
+
             result.Add(new ControllerEntry
             {
                 Id = $"xinput-{i}",
@@ -40,6 +59,12 @@ public sealed class ControllerService
             }
 
             var family = ControllerDb.Identify(raw.HardwareVendorId, raw.HardwareProductId, out var label);
+            // PlayStation et Switch : lues directement en HID, pour distinguer les manettes identiques.
+            if (DualSenseSession.Supports(family))
+            {
+                continue;
+            }
+
             result.Add(new ControllerEntry
             {
                 Id = "hid-" + raw.NonRoamableId,
@@ -51,6 +76,9 @@ public sealed class ControllerService
                 Raw = raw,
             });
         }
+
+        // 2b) Repli : PlayStation et Switch vues en HID direct mais absentes de RawGameController.
+        result.AddRange(HidDiagnostics.FallbackEntries());
 
         // 3) Regroupement des Joy-Con : gauche + droit détectés => affichés comme une paire.
         bool hasLeft = result.Any(e => e.Family == ControllerFamily.JoyConLeft);

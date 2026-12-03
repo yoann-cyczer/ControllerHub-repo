@@ -21,7 +21,7 @@ Application Windows native (WPF, .NET 8) pour détecter, identifier, tester et u
 ## Prérequis
 
 - Windows 10 (1809 ou plus récent) ou Windows 11.
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), ou Visual Studio 2022 avec la charge de travail « Développement de bureau .NET ».
+- **SDK .NET 8** (et non le runtime seul) : [télécharger .NET 8.0](https://dotnet.microsoft.com/download/dotnet/8.0), installer la version Windows x64 du SDK, puis vérifier dans cmd avec `dotnet --version` (une version 8.x doit s'afficher). Le SDK est indispensable pour compiler avec `publier.bat` ; sans lui, le script échoue avec « No .NET SDKs were found ». Alternative : Visual Studio 2022 avec la charge de travail « Développement de bureau .NET ».
 - Pour la conversion Xbox 360 : le pilote [ViGEmBus](https://github.com/nefarius/ViGEmBus), installé puis redémarrage du PC.
 
 ## Utilisation
@@ -82,6 +82,9 @@ Si une gâchette n'a pas d'axe défini mais un bouton, elle est traitée comme u
 
 ## Limites connues
 
+- **DualSense en Bluetooth** (lecture HID directe) : le bouton fléchée haut reste bloqué sur « Haut » au repos, et la saisie peut être doublée ou triplée sur un même bouton. Le décalage des octets Bluetooth (2) est une déduction non vérifiée sur une trace réelle. Le libellé « Transport » est déduit du numéro de rapport, pas du câble réellement branché. En Bluetooth, la même manette lue par l'entrée XInput de Windows ne montre pas ce défaut.
+- **DualSense en filaire** : aucun problème signalé à ce jour.
+- **DualSense en double** : la manette apparaît à la fois dans « PlayStation 5 — DualSense » (HID direct) et dans « Manettes Xbox (XInput) ».
 - **Mappage incomplet** pour la DualSense et absent pour les autres modèles HID. Tant que le profil est vide, la conversion affiche « Mappage à compléter ».
 - **Gâchettes en bouton** : sur la DualSense, L2 et R2 sont lues comme des boutons numériques. Elles passent donc de 0 à 1 sans valeur intermédiaire.
 - **Double saisie** : si la manette physique est une Xbox 360 déjà reconnue, le jeu reçoit à la fois la manette physique et la manette virtuelle. Il faut alors ne pas activer la conversion pour cette manette, ou masquer la manette physique avec un outil comme HidHide.

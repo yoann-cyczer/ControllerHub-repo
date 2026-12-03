@@ -24,6 +24,10 @@ public sealed class PlayerManager : IDisposable
     /// <summary>Vrai quand la conversion Xbox 360 est demandée pour tous les joueurs.</summary>
     public bool ConversionEnabled { get; private set; }
 
+    /// <summary>Emplacements XInput occupés par nos pads virtuels (à masquer de la liste des Xbox).</summary>
+    public List<int> VirtualXInputIndexes() =>
+        _slots.Select(s => s.Pad.XInputIndex).OfType<int>().ToList();
+
     public PlayerSlot? FindSlot(string entryId) => _slots.FirstOrDefault(s => s.Entry?.Id == entryId);
 
     /// <summary>Place la manette dans le premier joueur libre. Connecte son pad si la conversion est active.</summary>
@@ -44,7 +48,7 @@ public sealed class PlayerManager : IDisposable
             return null;
         }
 
-        slot.Entry = entry;
+        slot.Assign(entry);
 
         if (ConversionEnabled)
         {
@@ -57,19 +61,47 @@ public sealed class PlayerManager : IDisposable
     /// <summary>Retire un joueur et supprime sa manette virtuelle.</summary>
     public void Unassign(PlayerSlot slot) => slot.Clear();
 
-    /// <summary>Libère les joueurs dont la manette n'est plus branchée. Renvoie vrai si quelque chose a changé.</summary>
-    public bool Prune(IEnumerable<string> presentIds)
+    /// <summary>
+    /// Met les joueurs à jour selon les manettes présentes.
+    /// Une manette absente passe en « déconnectée » mais garde son emplacement.
+    /// Une manette du même modèle revenue (USB, Bluetooth ou autre port) reprend cet emplacement.
+    /// Renvoie vrai si quelque chose a changé.
+    /// </summary>
+    public bool Sync(IReadOnlyList<ControllerEntry> present)
     {
-        var ids = presentIds.ToHashSet();
         bool changed = false;
+        var presentIds = present.Select(e => e.Id).ToHashSet();
 
         foreach (var slot in _slots)
         {
-            if (slot.Entry is { } entry && !ids.Contains(entry.Id))
+            if (slot.Entry is { } current && !presentIds.Contains(current.Id))
             {
-                slot.Clear();
+                slot.Disconnect();
                 changed = true;
             }
+        }
+
+        foreach (var entry in present)
+        {
+            if (FindSlot(entry.Id) is not null)
+            {
+                continue;
+            }
+
+            var candidates = _slots
+                .Where(s => s.IsOccupied && !s.IsConnected && s.Vid == entry.Vid && s.Pid == entry.Pid)
+                .ToList();
+
+            // Même manette (même identifiant) d'abord ; sinon le seul emplacement libre de ce modèle.
+            var slot = candidates.FirstOrDefault(s => s.LastId == entry.Id)
+                ?? (candidates.Count == 1 ? candidates[0] : null);
+            if (slot is null)
+            {
+                continue;
+            }
+
+            slot.Assign(entry);
+            changed = true;
         }
 
         return changed;
@@ -124,8 +156,18 @@ public sealed class PlayerManager : IDisposable
     {
         foreach (var slot in _slots)
         {
+            if (!slot.IsOccupied)
+            {
+                continue;
+            }
+
+            // Manette absente : on envoie un état neutre pour que le jeu ne garde pas de boutons enfoncés.
             if (slot.Entry is not { } entry)
             {
+                if (slot.Pad.IsConnected)
+                {
+                    slot.Pad.Send(new PadState());
+                }
                 continue;
             }
 
@@ -147,6 +189,13 @@ public sealed class PlayerManager : IDisposable
     public static PadState? ReadState(ControllerEntry entry, DualSenseSession session, List<MappingProfile> profiles, out string? reason)
     {
         reason = null;
+
+        // Test : une entrée Windows Gamepad (XInput, DualSense incluse) est lue par le chemin Windows,
+        // qui donne un D-pad correct en filaire comme en sans fil.
+        if (entry.Gamepad is not null)
+        {
+            return PadMapper.Read(entry, profiles, out reason);
+        }
 
         if (DualSenseSession.Supports(entry.Family))
         {

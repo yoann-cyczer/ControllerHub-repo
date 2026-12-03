@@ -16,6 +16,34 @@ public sealed class VirtualXbox360 : IDisposable
 
     public bool IsConnected => _pad is not null;
 
+    /// <summary>Emplacement XInput (0 à 3) occupé par ce pad, une fois branché.</summary>
+    public int? XInputIndex { get; private set; }
+
+    /// <summary>Lit UserIndex (numéro de joueur, à partir de 1) puis le convertit en emplacement XInput.</summary>
+    private static int? ReadUserIndex(object pad)
+    {
+        var property = pad.GetType().GetProperty("UserIndex");
+        if (property is null)
+        {
+            return null;
+        }
+
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            var value = property.GetValue(pad);
+            if (value is not null)
+            {
+                int userIndex = Convert.ToInt32(value);
+                if (userIndex > 0)
+                {
+                    return userIndex - 1;
+                }
+            }
+            Thread.Sleep(100);
+        }
+        return null;
+    }
+
     /// <summary>Crée la manette virtuelle. Lève une exception si ViGEmBus n'est pas installé.</summary>
     public void Connect()
     {
@@ -27,12 +55,14 @@ public sealed class VirtualXbox360 : IDisposable
         _client = new ViGEmClient();
         _pad = _client.CreateXbox360Controller();
         _pad.Connect();
+        XInputIndex = ReadUserIndex(_pad);
     }
 
     public void Disconnect()
     {
         _pad?.Disconnect();
         _pad = null;
+        XInputIndex = null;
         _client?.Dispose();
         _client = null;
     }

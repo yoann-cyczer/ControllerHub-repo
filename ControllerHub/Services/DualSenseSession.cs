@@ -44,10 +44,7 @@ public sealed class DualSenseSession : IDisposable
 
         // Plusieurs interfaces HID peuvent exister : on prend celle qui a le plus grand rapport
         // (le rapport complet de la manette).
-        var device = DeviceList.Local
-            .GetHidDevices(entry.Vid, entry.Pid)
-            .OrderByDescending(d => d.GetMaxInputReportLength())
-            .FirstOrDefault();
+        var device = HidDiagnostics.FindDevice(entry.Vid, entry.Pid, HidDiagnostics.KeyFromId(entry.Id));
 
         if (device is null)
         {

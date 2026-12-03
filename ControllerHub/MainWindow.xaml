@@ -28,10 +28,22 @@
                 <Button Content="Retirer le joueur sélectionné"
                         Click="RemovePlayer_Click" Padding="8,6"/>
             </StackPanel>
-            <ListBox x:Name="ControllerList"
-                     DisplayMemberPath="Title"
-                     SelectionChanged="ControllerList_SelectionChanged"
-                     Background="#23262C" BorderThickness="0" Padding="4"/>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="150"/>
+                </Grid.RowDefinitions>
+                <ListBox Grid.Row="0" x:Name="ControllerList"
+                         DisplayMemberPath="Title"
+                         SelectionChanged="ControllerList_SelectionChanged"
+                         Background="#23262C" BorderThickness="0" Padding="4"/>
+                <TextBlock Grid.Row="1" Text="Manettes Xbox (XInput)" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                <ListBox Grid.Row="2" x:Name="XboxList"
+                         DisplayMemberPath="Title"
+                         SelectionChanged="XboxList_SelectionChanged"
+                         Background="#23262C" BorderThickness="0" Padding="4"/>
+            </Grid>
         </DockPanel>
 
         <!-- Colonne droite : détails, appairage et testeur -->

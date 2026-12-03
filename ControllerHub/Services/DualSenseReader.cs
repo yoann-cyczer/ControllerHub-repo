@@ -11,7 +11,7 @@ public sealed class DualSenseReader : PlayStationReaderBase
 {
     // Décalage ajouté aux positions USB quand la manette est en Bluetooth (rapport 0x31).
     // Non vérifié sur matériel : à ajuster si les sticks ne répondent pas en Bluetooth.
-    private const int BluetoothOffset = 1;
+    private const int BluetoothOffset = 2;
 
     public DualSenseReader(HidDevice device) : base(device)
     {
