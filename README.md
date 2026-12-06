@@ -24,6 +24,16 @@ Application Windows native (WPF, .NET 8) pour détecter, identifier, tester et u
 - **SDK .NET 8** (et non le runtime seul) : [télécharger .NET 8.0](https://dotnet.microsoft.com/download/dotnet/8.0), installer la version Windows x64 du SDK, puis vérifier dans cmd avec `dotnet --version` (une version 8.x doit s'afficher). Le SDK est indispensable pour compiler avec `publier.bat` ; sans lui, le script échoue avec « No .NET SDKs were found ». Alternative : Visual Studio 2022 avec la charge de travail « Développement de bureau .NET ».
 - Pour la conversion Xbox 360 : le pilote [ViGEmBus](https://github.com/nefarius/ViGEmBus), installé puis redémarrage du PC.
 
+## Tester sans compiler
+
+Pour tester sans installer le SDK .NET :
+
+1. Téléchargez `ControllerHub.exe` et `mappings.json` depuis la dernière pré-release sur GitHub, et placez-les dans le même dossier.
+2. Lancez `ControllerHub.exe`. Il est autonome : le runtime .NET n'est pas nécessaire.
+3. Pour la conversion Xbox 360 uniquement, installez [ViGEmBus](https://github.com/nefarius/ViGEmBus) puis redémarrez le PC.
+
+Signalez les problèmes avec le texte affiché dans le panneau « Lecture en direct » (ligne `Rapport brut` comprise) et le modèle de manette utilisé (filaire ou Bluetooth).
+
 ## Utilisation
 
 ### Lancer depuis Visual Studio ou la ligne de commande
