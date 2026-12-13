@@ -20,6 +20,13 @@ public sealed class DualSenseReader : PlayStationReaderBase
     protected override void Parse(byte[] b, int length)
     {
         int offset;
+        if (b[0] == 0x01 && length < 64)
+        {
+            // Rapport minimal 0x01 envoyé en Bluetooth : pas de boutons ni de sticks complets.
+            // Le rapport complet arrive sur 0x31 ; on ne décode pas ce rapport minimal.
+            Transport = "Bluetooth (rapport minimal 0x01, attente de 0x31)";
+            return;
+        }
         if (b[0] == 0x01)
         {
             Transport = "USB";
