@@ -29,10 +29,6 @@ public sealed class ControllerService
         {
             // Aucun emplacement XInput occupé : aucune vraie Xbox. Les entrées « Gamepad » restantes
             // sont des DualSense exposées par Windows comme manettes ; elles sont lues en HID direct.
-            if (slots.Count == 0)
-            {
-                continue;
-            }
 
             if (canMap && excluded.Contains(slots[i]))
             {
