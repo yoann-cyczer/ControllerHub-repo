@@ -190,6 +190,11 @@ public sealed class PlayerManager : IDisposable
     {
         reason = null;
 
+        if (entry.DInputGuid is { } dinputId)
+        {
+            return DirectInputPads.Read(dinputId, out reason);
+        }
+
         // Test : une entrée Windows Gamepad (XInput, DualSense incluse) est lue par le chemin Windows,
         // qui donne un D-pad correct en filaire comme en sans fil.
         if (entry.Gamepad is not null)

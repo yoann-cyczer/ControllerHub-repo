@@ -20,6 +20,9 @@ public sealed class ControllerEntry
     /// <summary>Renseigné pour les manettes HID génériques : lecture brute (index de boutons).</summary>
     public RawGameController? Raw { get; init; }
 
+    /// <summary>Renseigné pour les DualSense lues par DirectInput.</summary>
+    public Guid? DInputGuid { get; init; }
+
     /// <summary>Vrai lorsque les deux Joy-Con (gauche et droit) sont détectés ensemble.</summary>
     public bool InJoyConPair { get; set; }
 

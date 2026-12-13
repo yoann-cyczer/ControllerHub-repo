@@ -76,6 +76,9 @@ public sealed class ControllerService
         // 2b) Repli : PlayStation et Switch vues en HID direct mais absentes de RawGameController.
         // Test : les DualSense ne sont plus ajoutées par le HID direct ; elles viennent de l'entrée XInput (Gamepad).
 
+        // 2c) DualSense via DirectInput (joy.cpl les voit même quand Windows ne les expose pas en Gamepad).
+        result.AddRange(DirectInputPads.Scan());
+
         // 3) Regroupement des Joy-Con : gauche + droit détectés => affichés comme une paire.
         bool hasLeft = result.Any(e => e.Family == ControllerFamily.JoyConLeft);
         bool hasRight = result.Any(e => e.Family == ControllerFamily.JoyConRight);
