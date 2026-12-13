@@ -114,8 +114,8 @@ public static class DirectInputPads
             LeftY = -Norm(st.Y),
             RightX = Norm(st.Z),
             RightY = -Norm(st.RotationZ),
-            LeftTrigger = Btn(6) ? 1 : 0,
-            RightTrigger = Btn(7) ? 1 : 0,
+            LeftTrigger = Trigger(st.RotationX),
+            RightTrigger = Trigger(st.RotationY),
         };
 
         // Croix : position en centièmes de degré, -1 au repos ; 0 = haut, sens horaire.
@@ -131,6 +131,9 @@ public static class DirectInputPads
 
         return pad;
     }
+
+    /// <summary>Gâchette analogique : axe de rotation X (L2) et Y (R2), de 0 à 1.</summary>
+    private static double Trigger(int v) => Math.Clamp(v / 65535.0, 0.0, 1.0);
 
     /// <summary>Convertit une valeur DirectInput (0 à 65535, centre 32767) en -1 à 1.</summary>
     private static double Norm(int v) => Math.Clamp((v - 32767) / 32767.0, -1.0, 1.0);
