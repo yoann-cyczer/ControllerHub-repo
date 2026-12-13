@@ -29,7 +29,7 @@ public abstract class PlayStationReaderBase : HidPadReader
         "RB" => "R1",
         "LT" => "L2",
         "RT" => "R2",
-        "Back" => "Create",
+        "Back" => "Créer",
         "Start" => "Options",
         "Guide" => "PS",
         "LS" => "L3",
