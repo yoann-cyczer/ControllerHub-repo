@@ -143,6 +143,12 @@ public sealed class ControllerService
     /// <summary>Fait vibrer une manette XInput pendant une courte durée (test).</summary>
     public async Task VibrateAsync(ControllerEntry entry, int milliseconds = 600)
     {
+        if (entry.DInputGuid is not null)
+        {
+            await DualSenseRumble.VibrateAsync(entry.Vid, entry.Pid, milliseconds);
+            return;
+        }
+
         if (entry.Gamepad is not { } gamepad)
         {
             return;

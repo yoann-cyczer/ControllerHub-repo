@@ -281,9 +281,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_selected.Gamepad is null)
+        if (_selected.Gamepad is null && _selected.DInputGuid is null)
         {
-            StatusText.Text = "Vibration disponible uniquement pour les manettes XInput";
+            StatusText.Text = "Vibration disponible pour les manettes XInput et les DualSense";
             return;
         }
 
