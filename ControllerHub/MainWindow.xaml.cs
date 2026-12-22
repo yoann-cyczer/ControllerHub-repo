@@ -106,6 +106,16 @@ public partial class MainWindow : Window
             1 => "1 manette détectée",
             _ => $"{entries.Count} manettes détectées"
         };
+
+        var xboxCount = entries.Count(e => e.Family == ControllerFamily.Xbox);
+        ControllerCountText.Text = (entries.Count - xboxCount).ToString();
+        XboxCountText.Text = xboxCount.ToString();
+        GlobalBadgeText.Text = entries.Count switch
+        {
+            0 => "Aucune manette",
+            1 => "1 manette détectée",
+            _ => $"{entries.Count} manettes détectées"
+        };
     }
 
     private void ControllerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -181,7 +191,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Affiche la lecture de la manette sélectionnée. Les états envoyés aux joueurs sont gérés par PlayerManager.</summary>
-    private static readonly Brush IdleBrush = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x4A));
+    private static readonly Brush IdleBrush = new SolidColorBrush(Color.FromRgb(0x26, 0x2C, 0x3D));
     private static readonly Brush PressedBrush = new SolidColorBrush(Color.FromRgb(0x4F, 0xA3, 0xFF));
 
     /// <summary>État normalisé de la manette sélectionnée, ou null si indisponible.</summary>
@@ -215,16 +225,22 @@ public partial class MainWindow : Window
         BtnLT.Opacity = 0.2 + 0.8 * Math.Clamp(s.LeftTrigger, 0, 1);
         BtnRT.Opacity = 0.2 + 0.8 * Math.Clamp(s.RightTrigger, 0, 1);
 
-        // Sticks : le point se déplace dans un rayon de 14 px autour du centre.
-        MoveDot(LStickDot, 110, 130, s.LeftX, s.LeftY);
-        MoveDot(RStickDot, 270, 130, s.RightX, s.RightY);
+        // Sticks : la pastille du stick se déplace dans un rayon de 8 px autour du centre.
+        MoveDot(LStickBase, 164, 148, s.LeftX, s.LeftY);
+        MoveDot(RStickBase, 276, 148, s.RightX, s.RightY);
+
+        // Barres : axes de -1 à 1, gâchettes de 0 à 1.
+        LxBar.Value = s.LeftX;
+        RxBar.Value = s.RightX;
+        L2Bar.Value = Math.Clamp(s.LeftTrigger, 0, 1);
+        R2Bar.Value = Math.Clamp(s.RightTrigger, 0, 1);
     }
 
     private static void MoveDot(Ellipse dot, double cx, double cy, double x, double y)
     {
-        const double radius = 14;
-        Canvas.SetLeft(dot, cx + x * radius - 8);
-        Canvas.SetTop(dot, cy - y * radius - 8);
+        const double radius = 8;
+        Canvas.SetLeft(dot, cx + x * radius - dot.Width / 2);
+        Canvas.SetTop(dot, cy - y * radius - dot.Height / 2);
     }
 
     private static string FormatState(PadState s)
@@ -288,6 +304,7 @@ public partial class MainWindow : Window
     {
         PlayerList.ItemsSource = null;
         PlayerList.ItemsSource = _players.Slots.Where(s => s.IsOccupied).ToList();
+        PlayersCountText.Text = $"{_players.Slots.Count(s => s.IsOccupied)} / 4";
     }
 
     /// <summary>Ajoute la manette sélectionnée au premier joueur libre.</summary>

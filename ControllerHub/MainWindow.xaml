@@ -2,99 +2,265 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ControllerHub"
-        Height="640" Width="880" MinHeight="520" MinWidth="720"
-        Background="#1B1D22" Foreground="#E8E8E8"
-        FontFamily="Segoe UI" FontSize="14"
+        Height="860" Width="1200" MinHeight="700" MinWidth="1000"
+        Background="#090A0F" Foreground="#F1F5F9"
+        FontFamily="Segoe UI" FontSize="13"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="16">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <Window.Resources>
+        <!-- Carte sombre à coins arrondis (equivalent du glass-card web) -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="#12141C"/>
+            <Setter Property="BorderBrush" Value="#14FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
 
-        <!-- Colonne gauche : liste des manettes -->
-        <DockPanel Grid.Column="0">
-            <TextBlock DockPanel.Dock="Top" Text="Manettes détectées"
-                       FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
-            <Button DockPanel.Dock="Bottom" Content="Ouvrir les paramètres Bluetooth"
-                    Click="OpenBluetooth_Click" Padding="8,6" Margin="0,8,0,0"/>
-            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                <Button Content="Ajouter comme joueur suivant"
-                        Click="AddPlayer_Click" Padding="8,6" Margin="0,0,0,8"/>
-                <TextBlock Text="Joueurs (4 maximum)" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                <ListBox x:Name="PlayerList" DisplayMemberPath="Label"
-                         Height="110" Background="#23262C" BorderThickness="0" Padding="4"
-                         Margin="0,0,0,8"/>
-                <Button Content="Retirer le joueur sélectionné"
-                        Click="RemovePlayer_Click" Padding="8,6"/>
-            </StackPanel>
+        <!-- Titres de section en petites capitales -->
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#8B949E"/>
+        </Style>
+
+        <!-- Bouton principal bleu -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#3B82F6"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Barres d'axes et de gâchettes -->
+        <Style TargetType="ProgressBar">
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Background" Value="#181B26"/>
+            <Setter Property="Foreground" Value="#3B82F6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="64"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- En-tête : logo, statut global, paramètres Bluetooth -->
+        <Border Grid.Row="0" Background="#12141C" BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1" Padding="20,0">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="150"/>
-                </Grid.RowDefinitions>
-                <ListBox Grid.Row="0" x:Name="ControllerList"
-                         DisplayMemberPath="Title"
-                         SelectionChanged="ControllerList_SelectionChanged"
-                         Background="#23262C" BorderThickness="0" Padding="4"/>
-                <TextBlock Grid.Row="1" Text="Manettes Xbox (XInput)" FontWeight="SemiBold" Margin="0,8,0,4"/>
-                <ListBox Grid.Row="2" x:Name="XboxList"
-                         DisplayMemberPath="Title"
-                         SelectionChanged="XboxList_SelectionChanged"
-                         Background="#23262C" BorderThickness="0" Padding="4"/>
-            </Grid>
-        </DockPanel>
-
-        <!-- Colonne droite : détails, actions, visuel de la manette et testeur -->
-        <DockPanel Grid.Column="1" Margin="16,0,0,0">
-            <StackPanel DockPanel.Dock="Top">
-                <TextBlock x:Name="TitleText" FontSize="20" FontWeight="SemiBold"
-                           Text="Aucune manette sélectionnée"/>
-                <TextBlock x:Name="DetailText" Opacity="0.75" TextWrapping="Wrap" Margin="0,2,0,8"/>
-
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                    <Button x:Name="VibrateButton" Content="Tester la vibration"
-                            Click="Vibrate_Click" Padding="10,4" Margin="0,0,8,0"/>
-                    <Button x:Name="VirtualPadButton" Content="Activer la conversion Xbox 360"
-                            Click="VirtualPadButton_Click" Padding="10,4"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="36" Height="36" CornerRadius="10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#3B82F6" Offset="0"/>
+                                <GradientStop Color="#4F46E5" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock Text="CH" Foreground="White" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="ControllerHub" FontSize="17" FontWeight="SemiBold"
+                               Margin="12,0,12,0" VerticalAlignment="Center"/>
+                    <Border CornerRadius="16" Background="#1A3B2E" BorderBrush="#3310B981"
+                            BorderThickness="1" Padding="12,4" VerticalAlignment="Center">
+                        <TextBlock x:Name="GlobalBadgeText" Text="Aucune manette" Foreground="#34D399" FontSize="12"/>
+                    </Border>
                 </StackPanel>
-                <TextBlock x:Name="StatusText" Opacity="0.7" Margin="0,0,0,6"/>
+                <Button HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Content="Paramètres Bluetooth" Click="OpenBluetooth_Click" Padding="12,7"/>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16">
+            <StackPanel>
+                <!-- Bandeau supérieur : joueurs (4 maximum) -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="JOUEURS (4 MAXIMUM)" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="PlayersCountText" Text="0 / 4" Margin="10,0,0,0"
+                                           FontFamily="Consolas" Style="{StaticResource SectionTitle}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource PrimaryButton}" Content="Ajouter comme joueur suivant"
+                                        Click="AddPlayer_Click" Margin="0,0,8,0"/>
+                                <Button Content="Retirer le joueur sélectionné" Click="RemovePlayer_Click" Padding="12,8"/>
+                            </StackPanel>
+                        </Grid>
+                        <ListBox x:Name="PlayerList" DisplayMemberPath="Label">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="7*"/>
+                        <ColumnDefinition Width="5*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- GRANDE CARTE : DualSense, actions -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,0" Padding="20">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0">
+                                <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold"
+                                           Text="Aucune manette sélectionnée"/>
+                                <TextBlock x:Name="DetailText" Foreground="#8B949E" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <!-- Silhouette DualSense : formes à coordonnées du SVG 440×270 -->
+                            <Border Grid.Row="1" Margin="0,12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="440" Height="270">
+                                    <Rectangle x:Name="BtnLT" Canvas.Left="88" Canvas.Top="18" Width="54" Height="16" RadiusX="6" RadiusY="6" Fill="#4FA3FF" Opacity="0.2"/>
+                                    <Rectangle x:Name="BtnRT" Canvas.Left="298" Canvas.Top="18" Width="54" Height="16" RadiusX="6" RadiusY="6" Fill="#4FA3FF" Opacity="0.2"/>
+                                    <Rectangle x:Name="BtnLB" Canvas.Left="82" Canvas.Top="36" Width="66" Height="14" RadiusX="6" RadiusY="6" Fill="#262C3D" Stroke="#3A4258" StrokeThickness="1.5"/>
+                                    <Rectangle x:Name="BtnRB" Canvas.Left="292" Canvas.Top="36" Width="66" Height="14" RadiusX="6" RadiusY="6" Fill="#262C3D" Stroke="#3A4258" StrokeThickness="1.5"/>
+
+                                    <Path Data="M110,48 C82,48 64,65 55,95 L32,190 C25,220 38,250 64,250 C88,250 105,225 120,192 C132,168 148,162 175,162 L265,162 C292,162 308,168 320,192 C335,225 352,250 376,250 C402,250 415,220 408,190 L385,95 C376,65 358,48 330,48 Z"
+                                          Fill="#1C1F2B" Stroke="#1FFFFFFF" StrokeThickness="2"/>
+                                    <Path Data="M148,162 C158,136 168,125 220,125 C272,125 282,136 292,162 Z" Fill="#0D0F16" Opacity="0.9"/>
+                                    <Rectangle Canvas.Left="152" Canvas.Top="54" Width="136" Height="62" RadiusX="12" RadiusY="12" Fill="#141824" Stroke="#14FFFFFF" StrokeThickness="1.5"/>
+                                    <Path Data="M148,58 Q144,85 152,114" Stroke="#3B82F6" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Path Data="M292,58 Q296,85 288,114" Stroke="#3B82F6" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+                                    <Rectangle x:Name="BtnBack" Canvas.Left="132" Canvas.Top="64" Width="9" Height="16" RadiusX="4.5" RadiusY="4.5" Fill="#262C3D" Stroke="#47516B"/>
+                                    <Rectangle x:Name="BtnStart" Canvas.Left="299" Canvas.Top="64" Width="9" Height="16" RadiusX="4.5" RadiusY="4.5" Fill="#262C3D" Stroke="#47516B"/>
+                                    <Ellipse x:Name="BtnGuide" Canvas.Left="211" Canvas.Top="135" Width="18" Height="18" Fill="#262C3D" Stroke="#47516B" StrokeThickness="1.5"/>
+
+                                    <Rectangle x:Name="DUp" Canvas.Left="103" Canvas.Top="84" Width="18" Height="22" RadiusX="4" RadiusY="4" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.2"/>
+                                    <Rectangle x:Name="DDown" Canvas.Left="103" Canvas.Top="118" Width="18" Height="22" RadiusX="4" RadiusY="4" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.2"/>
+                                    <Rectangle x:Name="DLeft" Canvas.Left="84" Canvas.Top="103" Width="22" Height="18" RadiusX="4" RadiusY="4" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.2"/>
+                                    <Rectangle x:Name="DRight" Canvas.Left="118" Canvas.Top="103" Width="22" Height="18" RadiusX="4" RadiusY="4" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.2"/>
+
+                                    <Ellipse x:Name="BtnY" Canvas.Left="317" Canvas.Top="77" Width="22" Height="22" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.3"/>
+                                    <Ellipse x:Name="BtnB" Canvas.Left="341" Canvas.Top="101" Width="22" Height="22" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.3"/>
+                                    <Ellipse x:Name="BtnA" Canvas.Left="317" Canvas.Top="125" Width="22" Height="22" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.3"/>
+                                    <Ellipse x:Name="BtnX" Canvas.Left="293" Canvas.Top="101" Width="22" Height="22" Fill="#262C3D" Stroke="#3D465E" StrokeThickness="1.3"/>
+
+                                    <Ellipse Canvas.Left="140" Canvas.Top="124" Width="48" Height="48" Fill="#0E1118" Stroke="#14FFFFFF" StrokeThickness="1.5"/>
+                                    <Ellipse x:Name="LStickBase" Canvas.Left="148" Canvas.Top="132" Width="32" Height="32" Fill="#262C3D" Stroke="#47516B" StrokeThickness="1.8"/>
+                                    <Ellipse Canvas.Left="252" Canvas.Top="124" Width="48" Height="48" Fill="#0E1118" Stroke="#14FFFFFF" StrokeThickness="1.5"/>
+                                    <Ellipse x:Name="RStickBase" Canvas.Left="260" Canvas.Top="132" Width="32" Height="32" Fill="#262C3D" Stroke="#47516B" StrokeThickness="1.8"/>
+                                </Canvas>
+                            </Border>
+
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="StatusText" Foreground="#8B949E" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <Button x:Name="VirtualPadButton" Grid.Column="1" Style="{StaticResource PrimaryButton}"
+                                        Content="Activer la conversion Xbox 360" Click="VirtualPadButton_Click"
+                                        MinWidth="230" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <Button x:Name="VibrateButton" Grid.Column="2" Content="Tester la vibration"
+                                        Click="Vibrate_Click" Padding="12,8" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- COLONNE DROITE : cartes empilées -->
+                    <StackPanel Grid.Column="1">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="MANETTES DÉTECTÉES" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock x:Name="ControllerCountText" Text="0" HorizontalAlignment="Right"
+                                               FontFamily="Consolas" Style="{StaticResource SectionTitle}"/>
+                                </Grid>
+                                <ListBox x:Name="ControllerList" DisplayMemberPath="Title" Height="100"
+                                         SelectionChanged="ControllerList_SelectionChanged"/>
+                                <Grid Margin="0,12,0,10">
+                                    <TextBlock Text="MANETTES XBOX (XINPUT)" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock x:Name="XboxCountText" Text="0" HorizontalAlignment="Right"
+                                               FontFamily="Consolas" Style="{StaticResource SectionTitle}"/>
+                                </Grid>
+                                <ListBox x:Name="XboxList" DisplayMemberPath="Title" Height="80"
+                                         SelectionChanged="XboxList_SelectionChanged"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="LECTURE EN DIRECT (MONITEUR HID)" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Margin="0,0,10,12">
+                                        <TextBlock Text="Stick gauche (X)" Foreground="#8B949E" FontSize="12"/>
+                                        <ProgressBar x:Name="LxBar" Minimum="-1" Maximum="1" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,12">
+                                        <TextBlock Text="Stick droit (X)" Foreground="#8B949E" FontSize="12"/>
+                                        <ProgressBar x:Name="RxBar" Minimum="-1" Maximum="1" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Margin="0,0,10,0">
+                                        <TextBlock Text="Gâchette L2" Foreground="#8B949E" FontSize="12"/>
+                                        <ProgressBar x:Name="L2Bar" Minimum="0" Maximum="1" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,0">
+                                        <TextBlock Text="Gâchette R2" Foreground="#8B949E" FontSize="12"/>
+                                        <ProgressBar x:Name="R2Bar" Minimum="0" Maximum="1" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBox x:Name="TesterText" IsReadOnly="True" Height="84"
+                                         FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"
+                                         Background="#090A0F" BorderThickness="0" Padding="10"
+                                         VerticalScrollBarVisibility="Auto"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0">
+                            <StackPanel>
+                                <TextBlock Text="APPAIRAGE RAPIDE" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="PairingText" TextWrapping="Wrap" Foreground="#C9D1D9"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
-
-            <TextBlock DockPanel.Dock="Bottom" x:Name="PairingText" TextWrapping="Wrap"
-                       FontSize="12" Opacity="0.7" Margin="0,6,0,0"/>
-
-            <TextBox DockPanel.Dock="Bottom" x:Name="TesterText" IsReadOnly="True" Height="84"
-                     FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"
-                     Background="#23262C" BorderThickness="0" Padding="10"
-                     VerticalScrollBarVisibility="Auto"/>
-
-            <Border Background="#23262C" CornerRadius="12" Padding="8"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Canvas Width="380" Height="200">
-                    <Rectangle Canvas.Left="20" Canvas.Top="40" Width="340" Height="150" RadiusX="45" RadiusY="45" Fill="#2A2E36"/>
-                    <Rectangle x:Name="BtnLT" Canvas.Left="50" Canvas.Top="0" Width="70" Height="22" RadiusX="8" RadiusY="8" Fill="#4FA3FF" Opacity="0.2"/>
-                    <Rectangle x:Name="BtnRT" Canvas.Left="260" Canvas.Top="0" Width="70" Height="22" RadiusX="8" RadiusY="8" Fill="#4FA3FF" Opacity="0.2"/>
-                    <Rectangle x:Name="BtnLB" Canvas.Left="40" Canvas.Top="28" Width="95" Height="18" RadiusX="8" RadiusY="8" Fill="#3A3F4A"/>
-                    <Rectangle x:Name="BtnRB" Canvas.Left="245" Canvas.Top="28" Width="95" Height="18" RadiusX="8" RadiusY="8" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="LStickBase" Canvas.Left="88" Canvas.Top="108" Width="44" Height="44" Fill="#1F232A" Stroke="#3A3F4A" StrokeThickness="2"/>
-                    <Ellipse x:Name="LStickDot" Canvas.Left="102" Canvas.Top="122" Width="16" Height="16" Fill="#8FA3B8"/>
-                    <Ellipse x:Name="RStickBase" Canvas.Left="248" Canvas.Top="108" Width="44" Height="44" Fill="#1F232A" Stroke="#3A3F4A" StrokeThickness="2"/>
-                    <Ellipse x:Name="RStickDot" Canvas.Left="262" Canvas.Top="122" Width="16" Height="16" Fill="#8FA3B8"/>
-                    <Rectangle x:Name="DUp" Canvas.Left="104" Canvas.Top="50" Width="12" Height="18" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
-                    <Rectangle x:Name="DDown" Canvas.Left="104" Canvas.Top="80" Width="12" Height="18" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
-                    <Rectangle x:Name="DLeft" Canvas.Left="88" Canvas.Top="68" Width="18" Height="12" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
-                    <Rectangle x:Name="DRight" Canvas.Left="116" Canvas.Top="68" Width="18" Height="12" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnY" Canvas.Left="261" Canvas.Top="49" Width="18" Height="18" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnA" Canvas.Left="261" Canvas.Top="83" Width="18" Height="18" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnX" Canvas.Left="241" Canvas.Top="66" Width="18" Height="18" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnB" Canvas.Left="281" Canvas.Top="66" Width="18" Height="18" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnBack" Canvas.Left="159" Canvas.Top="66" Width="12" Height="12" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnStart" Canvas.Left="209" Canvas.Top="66" Width="12" Height="12" Fill="#3A3F4A"/>
-                    <Ellipse x:Name="BtnGuide" Canvas.Left="182" Canvas.Top="100" Width="16" Height="16" Fill="#3A3F4A"/>
-                </Canvas>
-            </Border>
-        </DockPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
