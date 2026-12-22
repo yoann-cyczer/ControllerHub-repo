@@ -6,16 +6,17 @@ namespace ControllerHub.Services;
 /// Vibration de la DualSense par le rapport de sortie USB 0x02.
 /// Octets : 0 = identifiant du rapport (0x02), 1 = valid_flag0 (bit 0 : vibration compatible),
 /// 2 = valid_flag1, 3 = moteur droit, 4 = moteur gauche. Source : hid-playstation.c (noyau Linux).
-/// Test : écrit sur chaque interface de sortie trouvée, avec la taille annoncée par l'interface.
+/// Test : écrit sur chaque interface de sortie trouvée, et liste toutes les interfaces.
 /// </summary>
 public static class DualSenseRumble
 {
     private const int MinOutputLength = 48;
 
-    /// <summary>Renvoie null si au moins une écriture a réussi, sinon le détail de l'échec.</summary>
-    public static async Task<string?> VibrateAsync(ushort vid, ushort pid, int milliseconds = 600)
+    /// <summary>Renvoie toujours un texte de diagnostic (interfaces, écritures, erreurs).</summary>
+    public static async Task<string> VibrateAsync(ushort vid, ushort pid, int milliseconds = 600)
     {
         var all = DeviceList.Local.GetHidDevices(vid, pid).ToList();
+        string inventory = Inventory(all);
         if (all.Count == 0)
         {
             return $"Aucun périphérique HID {vid:X4}:{pid:X4} vu par le système";
@@ -24,7 +25,7 @@ public static class DualSenseRumble
         var candidates = all.Where(d => d.GetMaxOutputReportLength() >= MinOutputLength).ToList();
         if (candidates.Count == 0)
         {
-            return $"Aucune interface de sortie ({all.Count} interface(s) vue(s), sans sortie)";
+            return $"Aucune interface de sortie\n{inventory}";
         }
 
         var streams = new List<(HidStream Stream, int Length)>();
@@ -43,7 +44,7 @@ public static class DualSenseRumble
 
         if (streams.Count == 0)
         {
-            return "Ouverture impossible : " + string.Join(" ; ", errors);
+            return "Ouverture impossible : " + string.Join(" ; ", errors) + "\n" + inventory;
         }
 
         try
@@ -62,7 +63,27 @@ public static class DualSenseRumble
 
         string sizes = string.Join(", ", streams.Select(s => s.Length + " o"));
         string detail = $"Écrit sur {streams.Count} interface(s) ({sizes})";
-        return errors.Count == 0 ? detail : detail + " ; erreurs : " + string.Join(" ; ", errors);
+        if (errors.Count > 0)
+        {
+            detail += " ; erreurs : " + string.Join(" ; ", errors);
+        }
+        return detail + "\n" + inventory;
+    }
+
+    /// <summary>Liste chaque interface : tailles entrée/sortie/feature et fin du chemin.</summary>
+    private static string Inventory(List<HidDevice> devices)
+    {
+        if (devices.Count == 0)
+        {
+            return "(aucune interface)";
+        }
+
+        return string.Join("\n", devices.Select((d, i) =>
+        {
+            string path = d.DevicePath ?? "";
+            string tail = path.Length > 36 ? "…" + path[^36..] : path;
+            return $"#{i}: in {d.GetMaxInputReportLength()} / out {d.GetMaxOutputReportLength()} / feat {d.GetMaxFeatureReportLength()} · {tail}";
+        }));
     }
 
     private static void WriteAll(List<(HidStream Stream, int Length)> streams, byte right, byte left, List<string> errors)
