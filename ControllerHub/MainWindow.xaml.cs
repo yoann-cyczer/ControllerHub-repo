@@ -288,7 +288,8 @@ public partial class MainWindow : Window
         }
 
         VibrateButton.IsEnabled = false;
-        await _service.VibrateAsync(_selected);
+        var error = await _service.VibrateAsync(_selected);
+        StatusText.Text = error ?? "Vibration envoyée";
         VibrateButton.IsEnabled = true;
     }
 

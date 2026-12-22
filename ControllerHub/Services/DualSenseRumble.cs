@@ -12,19 +12,33 @@ public static class DualSenseRumble
 {
     private const int OutputReportLength = 63;
 
-    public static async Task VibrateAsync(ushort vid, ushort pid, int milliseconds = 600)
+    /// <summary>Renvoie null si la vibration a été envoyée, sinon la raison de l'échec.</summary>
+    public static async Task<string?> VibrateAsync(ushort vid, ushort pid, int milliseconds = 600)
     {
-        var device = DeviceList.Local.GetHidDevices(vid, pid)
-            .FirstOrDefault(d => d.GetMaxOutputReportLength() >= OutputReportLength);
-        if (device is null)
+        var all = DeviceList.Local.GetHidDevices(vid, pid).ToList();
+        if (all.Count == 0)
         {
-            return;
+            return $"Aucun périphérique HID {vid:X4}:{pid:X4} vu par le système";
         }
 
-        using var stream = device.Open();
-        await Send(stream, 255, 255);
-        await Task.Delay(milliseconds);
-        await Send(stream, 0, 0);
+        var device = all.FirstOrDefault(d => d.GetMaxOutputReportLength() >= OutputReportLength);
+        if (device is null)
+        {
+            return $"Aucune interface de sortie 63 octets ({all.Count} interface(s) vue(s))";
+        }
+
+        try
+        {
+            using var stream = device.Open();
+            await Send(stream, 255, 255);
+            await Task.Delay(milliseconds);
+            await Send(stream, 0, 0);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return "Ouverture ou écriture impossible : " + ex.Message;
+        }
     }
 
     private static Task Send(HidStream stream, byte right, byte left)
