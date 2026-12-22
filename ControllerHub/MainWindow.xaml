@@ -46,33 +46,55 @@
             </Grid>
         </DockPanel>
 
-        <!-- Colonne droite : détails, appairage et testeur -->
+        <!-- Colonne droite : détails, actions, visuel de la manette et testeur -->
         <DockPanel Grid.Column="1" Margin="16,0,0,0">
             <StackPanel DockPanel.Dock="Top">
                 <TextBlock x:Name="TitleText" FontSize="20" FontWeight="SemiBold"
                            Text="Aucune manette sélectionnée"/>
-                <TextBlock x:Name="DetailText" Margin="0,4,0,12" Opacity="0.75" TextWrapping="Wrap"/>
+                <TextBlock x:Name="DetailText" Opacity="0.75" TextWrapping="Wrap" Margin="0,2,0,8"/>
 
-                <TextBlock Text="Appairage" FontWeight="SemiBold"/>
-                <TextBlock x:Name="PairingText" TextWrapping="Wrap" Margin="0,4,0,12"/>
-
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                     <Button x:Name="VibrateButton" Content="Tester la vibration"
-                            Click="Vibrate_Click" Padding="10,4" Margin="0,0,12,0"/>
-                    <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.7"/>
+                            Click="Vibrate_Click" Padding="10,4" Margin="0,0,8,0"/>
+                    <Button x:Name="VirtualPadButton" Content="Activer la conversion Xbox 360"
+                            Click="VirtualPadButton_Click" Padding="10,4"/>
                 </StackPanel>
-
-                <Button x:Name="VirtualPadButton" Content="Activer la conversion Xbox 360"
-                        Click="VirtualPadButton_Click" Padding="10,4"
-                        HorizontalAlignment="Left" Margin="0,0,0,12"/>
-
-                <TextBlock Text="Lecture en direct" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBlock x:Name="StatusText" Opacity="0.7" Margin="0,0,0,6"/>
             </StackPanel>
 
-            <TextBox x:Name="TesterText" IsReadOnly="True"
+            <TextBlock DockPanel.Dock="Bottom" x:Name="PairingText" TextWrapping="Wrap"
+                       FontSize="12" Opacity="0.7" Margin="0,6,0,0"/>
+
+            <TextBox DockPanel.Dock="Bottom" x:Name="TesterText" IsReadOnly="True" Height="84"
                      FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"
                      Background="#23262C" BorderThickness="0" Padding="10"
                      VerticalScrollBarVisibility="Auto"/>
+
+            <Border Background="#23262C" CornerRadius="12" Padding="8"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Canvas Width="380" Height="200">
+                    <Rectangle Canvas.Left="20" Canvas.Top="40" Width="340" Height="150" RadiusX="45" RadiusY="45" Fill="#2A2E36"/>
+                    <Rectangle x:Name="BtnLT" Canvas.Left="50" Canvas.Top="0" Width="70" Height="22" RadiusX="8" RadiusY="8" Fill="#4FA3FF" Opacity="0.2"/>
+                    <Rectangle x:Name="BtnRT" Canvas.Left="260" Canvas.Top="0" Width="70" Height="22" RadiusX="8" RadiusY="8" Fill="#4FA3FF" Opacity="0.2"/>
+                    <Rectangle x:Name="BtnLB" Canvas.Left="40" Canvas.Top="28" Width="95" Height="18" RadiusX="8" RadiusY="8" Fill="#3A3F4A"/>
+                    <Rectangle x:Name="BtnRB" Canvas.Left="245" Canvas.Top="28" Width="95" Height="18" RadiusX="8" RadiusY="8" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="LStickBase" Canvas.Left="88" Canvas.Top="108" Width="44" Height="44" Fill="#1F232A" Stroke="#3A3F4A" StrokeThickness="2"/>
+                    <Ellipse x:Name="LStickDot" Canvas.Left="102" Canvas.Top="122" Width="16" Height="16" Fill="#8FA3B8"/>
+                    <Ellipse x:Name="RStickBase" Canvas.Left="248" Canvas.Top="108" Width="44" Height="44" Fill="#1F232A" Stroke="#3A3F4A" StrokeThickness="2"/>
+                    <Ellipse x:Name="RStickDot" Canvas.Left="262" Canvas.Top="122" Width="16" Height="16" Fill="#8FA3B8"/>
+                    <Rectangle x:Name="DUp" Canvas.Left="104" Canvas.Top="50" Width="12" Height="18" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
+                    <Rectangle x:Name="DDown" Canvas.Left="104" Canvas.Top="80" Width="12" Height="18" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
+                    <Rectangle x:Name="DLeft" Canvas.Left="88" Canvas.Top="68" Width="18" Height="12" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
+                    <Rectangle x:Name="DRight" Canvas.Left="116" Canvas.Top="68" Width="18" Height="12" RadiusX="3" RadiusY="3" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnY" Canvas.Left="261" Canvas.Top="49" Width="18" Height="18" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnA" Canvas.Left="261" Canvas.Top="83" Width="18" Height="18" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnX" Canvas.Left="241" Canvas.Top="66" Width="18" Height="18" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnB" Canvas.Left="281" Canvas.Top="66" Width="18" Height="18" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnBack" Canvas.Left="159" Canvas.Top="66" Width="12" Height="12" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnStart" Canvas.Left="209" Canvas.Top="66" Width="12" Height="12" Fill="#3A3F4A"/>
+                    <Ellipse x:Name="BtnGuide" Canvas.Left="182" Canvas.Top="100" Width="16" Height="16" Fill="#3A3F4A"/>
+                </Canvas>
+            </Border>
         </DockPanel>
     </Grid>
 </Window>

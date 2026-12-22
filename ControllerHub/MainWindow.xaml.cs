@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using ControllerHub.Models;
 using ControllerHub.Services;
@@ -179,6 +181,68 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Affiche la lecture de la manette sélectionnée. Les états envoyés aux joueurs sont gérés par PlayerManager.</summary>
+    private static readonly Brush IdleBrush = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x4A));
+    private static readonly Brush PressedBrush = new SolidColorBrush(Color.FromRgb(0x4F, 0xA3, 0xFF));
+
+    /// <summary>État normalisé de la manette sélectionnée, ou null si indisponible.</summary>
+    private PadState? GetPadState(ControllerEntry entry)
+    {
+        if (entry.DInputGuid is { } guid)
+        {
+            return DirectInputPads.Read(guid, out _);
+        }
+
+        if (entry.Gamepad is not null)
+        {
+            return PadMapper.Read(entry, _profiles, out _);
+        }
+
+        return null;
+    }
+
+    /// <summary>Colore les boutons du visuel selon l'état de la manette.</summary>
+    private void DrawPad(PadState s)
+    {
+        static void Lit(Shape shape, bool on) => shape.Fill = on ? PressedBrush : IdleBrush;
+
+        Lit(BtnY, s.Y); Lit(BtnA, s.A); Lit(BtnX, s.X); Lit(BtnB, s.B);
+        Lit(BtnLB, s.LeftShoulder); Lit(BtnRB, s.RightShoulder);
+        Lit(BtnBack, s.Back); Lit(BtnStart, s.Start); Lit(BtnGuide, s.Guide);
+        Lit(DUp, s.DpadUp); Lit(DDown, s.DpadDown); Lit(DLeft, s.DpadLeft); Lit(DRight, s.DpadRight);
+        Lit(LStickBase, s.LeftThumb); Lit(RStickBase, s.RightThumb);
+
+        // Gâchettes : opacité proportionnelle à la pression (0 à 1).
+        BtnLT.Opacity = 0.2 + 0.8 * Math.Clamp(s.LeftTrigger, 0, 1);
+        BtnRT.Opacity = 0.2 + 0.8 * Math.Clamp(s.RightTrigger, 0, 1);
+
+        // Sticks : le point se déplace dans un rayon de 14 px autour du centre.
+        MoveDot(LStickDot, 110, 130, s.LeftX, s.LeftY);
+        MoveDot(RStickDot, 270, 130, s.RightX, s.RightY);
+    }
+
+    private static void MoveDot(Ellipse dot, double cx, double cy, double x, double y)
+    {
+        const double radius = 14;
+        Canvas.SetLeft(dot, cx + x * radius - 8);
+        Canvas.SetTop(dot, cy - y * radius - 8);
+    }
+
+    private static string FormatState(PadState s)
+    {
+        var names = new List<string>();
+        void Add(bool on, string name) { if (on) names.Add(name); }
+        Add(s.A, "Croix"); Add(s.B, "Rond"); Add(s.X, "Carré"); Add(s.Y, "Triangle");
+        Add(s.LeftShoulder, "L1"); Add(s.RightShoulder, "R1");
+        Add(s.Back, "Créer"); Add(s.Start, "Options"); Add(s.Guide, "PS");
+        Add(s.LeftThumb, "L3"); Add(s.RightThumb, "R3");
+        Add(s.DpadUp, "Haut"); Add(s.DpadDown, "Bas"); Add(s.DpadLeft, "Gauche"); Add(s.DpadRight, "Droite");
+
+        string buttons = names.Count == 0 ? "(aucun)" : string.Join(" + ", names);
+        return $"Boutons : {buttons}\n" +
+               $"Sticks : G {s.LeftX,5:+0.00;-0.00;0.00} {s.LeftY,5:+0.00;-0.00;0.00}   D {s.RightX,5:+0.00;-0.00;0.00} {s.RightY,5:+0.00;-0.00;0.00}\n" +
+               $"Gâchettes : L2 {s.LeftTrigger:0.00}   R2 {s.RightTrigger:0.00}";
+    }
+
     private void UpdateTester()
     {
         if (_selected is null)
@@ -200,9 +264,18 @@ public partial class MainWindow : Window
 
         var session = slot?.Session ?? _testerSession;
         bool isHidDirect = DualSenseSession.Supports(_selected.Family);
-        TesterText.Text = isHidDirect && session.Current is { } reader
-            ? reader.Describe()
-            : _service.ReadSnapshot(_selected);
+        var pad = GetPadState(_selected);
+        if (pad is not null)
+        {
+            DrawPad(pad);
+            TesterText.Text = FormatState(pad);
+        }
+        else
+        {
+            TesterText.Text = isHidDirect && session.Current is { } reader
+                ? reader.Describe()
+                : _service.ReadSnapshot(_selected);
+        }
 
         if (reason is not null)
         {
