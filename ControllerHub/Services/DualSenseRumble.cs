@@ -3,16 +3,16 @@ using HidSharp;
 namespace ControllerHub.Services;
 
 /// <summary>
-/// Vibration de la DualSense par son rapport de sortie USB 0x02 (63 octets).
-/// Octets : 0 = identifiant du rapport, 1 = valid_flag0 (bit 0 : vibration compatible),
+/// Vibration de la DualSense par le rapport de sortie USB 0x02.
+/// Octets : 0 = identifiant du rapport (0x02), 1 = valid_flag0 (bit 0 : vibration compatible),
 /// 2 = valid_flag1, 3 = moteur droit, 4 = moteur gauche. Source : hid-playstation.c (noyau Linux).
-/// Test : seule la liaison USB est gérée ; le Bluetooth demande un rapport 0x31 avec CRC32.
+/// Test : écrit sur chaque interface de sortie trouvée, avec la taille annoncée par l'interface.
 /// </summary>
 public static class DualSenseRumble
 {
-    private const int OutputReportLength = 63;
+    private const int MinOutputLength = 48;
 
-    /// <summary>Renvoie null si la vibration a été envoyée, sinon la raison de l'échec.</summary>
+    /// <summary>Renvoie null si au moins une écriture a réussi, sinon le détail de l'échec.</summary>
     public static async Task<string?> VibrateAsync(ushort vid, ushort pid, int milliseconds = 600)
     {
         var all = DeviceList.Local.GetHidDevices(vid, pid).ToList();
@@ -21,34 +21,67 @@ public static class DualSenseRumble
             return $"Aucun périphérique HID {vid:X4}:{pid:X4} vu par le système";
         }
 
-        var device = all.FirstOrDefault(d => d.GetMaxOutputReportLength() >= OutputReportLength);
-        if (device is null)
+        var candidates = all.Where(d => d.GetMaxOutputReportLength() >= MinOutputLength).ToList();
+        if (candidates.Count == 0)
         {
-            return $"Aucune interface de sortie 63 octets ({all.Count} interface(s) vue(s))";
+            return $"Aucune interface de sortie ({all.Count} interface(s) vue(s), sans sortie)";
+        }
+
+        var streams = new List<(HidStream Stream, int Length)>();
+        var errors = new List<string>();
+        foreach (var d in candidates)
+        {
+            try
+            {
+                streams.Add((d.Open(), d.GetMaxOutputReportLength()));
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"ouverture {d.GetMaxOutputReportLength()} o : {ex.Message}");
+            }
+        }
+
+        if (streams.Count == 0)
+        {
+            return "Ouverture impossible : " + string.Join(" ; ", errors);
         }
 
         try
         {
-            using var stream = device.Open();
-            await Send(stream, 255, 255);
+            WriteAll(streams, 255, 255, errors);
             await Task.Delay(milliseconds);
-            await Send(stream, 0, 0);
-            return null;
+            WriteAll(streams, 0, 0, errors);
         }
-        catch (Exception ex)
+        finally
         {
-            return "Ouverture ou écriture impossible : " + ex.Message;
+            foreach (var (s, _) in streams)
+            {
+                s.Dispose();
+            }
         }
+
+        string sizes = string.Join(", ", streams.Select(s => s.Length + " o"));
+        string detail = $"Écrit sur {streams.Count} interface(s) ({sizes})";
+        return errors.Count == 0 ? null : detail + " ; erreurs : " + string.Join(" ; ", errors);
     }
 
-    private static Task Send(HidStream stream, byte right, byte left)
+    private static void WriteAll(List<(HidStream Stream, int Length)> streams, byte right, byte left, List<string> errors)
     {
-        var report = new byte[OutputReportLength];
-        report[0] = 0x02;
-        report[1] = 0x01;      // valid_flag0 : vibration compatible
-        report[3] = right;     // moteur droit (haute fréquence)
-        report[4] = left;      // moteur gauche (basse fréquence)
-        stream.Write(report);
-        return Task.CompletedTask;
+        foreach (var (stream, length) in streams)
+        {
+            var report = new byte[length];
+            report[0] = 0x02;
+            report[1] = 0x01;   // valid_flag0 : vibration compatible
+            report[3] = right;  // moteur droit
+            report[4] = left;   // moteur gauche
+            try
+            {
+                stream.Write(report);
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"écriture {length} o : {ex.Message}");
+            }
+        }
     }
 }
