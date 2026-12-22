@@ -62,7 +62,7 @@ public static class DualSenseRumble
 
         string sizes = string.Join(", ", streams.Select(s => s.Length + " o"));
         string detail = $"Écrit sur {streams.Count} interface(s) ({sizes})";
-        return errors.Count == 0 ? null : detail + " ; erreurs : " + string.Join(" ; ", errors);
+        return errors.Count == 0 ? detail : detail + " ; erreurs : " + string.Join(" ; ", errors);
     }
 
     private static void WriteAll(List<(HidStream Stream, int Length)> streams, byte right, byte left, List<string> errors)
