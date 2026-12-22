@@ -112,12 +112,25 @@
                                 <Button Content="Retirer le joueur sélectionné" Click="RemovePlayer_Click" Padding="12,8"/>
                             </StackPanel>
                         </Grid>
-                        <ListBox x:Name="PlayerList" DisplayMemberPath="Label">
+                        <ListBox x:Name="PlayerList" Background="Transparent" BorderThickness="0" Padding="0">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel Orientation="Horizontal"/>
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#181B26" CornerRadius="10" Margin="0,0,10,0" MinWidth="180" ClipToBounds="True">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Width="6" Fill="{Binding Accent}"/>
+                                            <StackPanel Margin="12,10,16,10" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="#8B949E" FontSize="11" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
                         </ListBox>
                     </StackPanel>
                 </Border>

@@ -293,17 +293,39 @@ public partial class MainWindow : Window
                 : _service.ReadSnapshot(_selected);
         }
 
+        // Diagnostic : identifiant de la manette réellement sélectionnée, en première ligne du testeur.
+        TesterText.Text = $"Sélection : {_selected.Id} ({_selected.Connection})\n" + TesterText.Text;
+
         if (reason is not null)
         {
             StatusText.Text = reason;
         }
     }
 
+    /// <summary>Carte affichée dans la liste des joueurs.</summary>
+    private sealed record PlayerCard(PlayerSlot Slot, Brush Accent)
+    {
+        public string Title => Slot.Label;
+        public string Subtitle => $"Joueur P{Slot.Number}";
+    }
+
+    /// <summary>Couleur propre à chaque joueur : P1 bleu, P2 vert, P3 orange, P4 rose.</summary>
+    private static Brush AccentFor(int number) => number switch
+    {
+        1 => new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)),
+        2 => new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)),
+        3 => new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)),
+        _ => new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)),
+    };
+
     /// <summary>Recharge la liste des joueurs affichée.</summary>
     private void RefreshPlayers()
     {
         PlayerList.ItemsSource = null;
-        PlayerList.ItemsSource = _players.Slots.Where(s => s.IsOccupied).ToList();
+        PlayerList.ItemsSource = _players.Slots
+            .Where(s => s.IsOccupied)
+            .Select(s => new PlayerCard(s, AccentFor(s.Number)))
+            .ToList();
         PlayersCountText.Text = $"{_players.Slots.Count(s => s.IsOccupied)} / 4";
     }
 
@@ -332,15 +354,15 @@ public partial class MainWindow : Window
     /// <summary>Retire le joueur sélectionné dans la liste des joueurs.</summary>
     private void RemovePlayer_Click(object sender, RoutedEventArgs e)
     {
-        if (PlayerList.SelectedItem is not PlayerSlot slot)
+        if (PlayerList.SelectedItem is not PlayerCard card)
         {
             StatusText.Text = "Sélectionnez un joueur à retirer";
             return;
         }
 
-        _players.Unassign(slot);
+        _players.Unassign(card.Slot);
         RefreshPlayers();
-        StatusText.Text = $"P{slot.Number} retiré";
+        StatusText.Text = $"P{card.Slot.Number} retiré";
     }
 
     /// <summary>Active ou supprime la conversion Xbox 360 pour tous les joueurs, avec un seul bouton.</summary>
