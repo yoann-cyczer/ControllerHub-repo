@@ -28,6 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <None Update="mappings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
